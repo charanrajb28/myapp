@@ -82,9 +82,16 @@ class _CompanyDetailScreenState extends State<CompanyDetailScreen> {
 
       final realCompanyId = companyRes?['id']?.toString() ?? widget.company.id;
 
-      final rolesRes = await db.query(
-        'SELECT * FROM internships WHERE company_id = ?',
-        [realCompanyId],
+      // Load the applications and student profile for each role as well.
+      // The role detail screen renders its applicant list from the nested
+      // `applications` field; fetching only internships here made every role
+      // appear to have zero applicants in the admin company view.
+      final rolesRes = List<Map<String, dynamic>>.from(
+        await Supabase.instance.client
+            .from('internships')
+            .select('*, applications(*, students(*))')
+            .eq('company_id', realCompanyId)
+            .order('created_at', ascending: false),
       );
 
       if (mounted) {
